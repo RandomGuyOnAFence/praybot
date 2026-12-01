@@ -1,15 +1,15 @@
-FROM python:3.12-slim
+FROM node:22-bookworm-slim
 
-# ffmpeg decodes the audio, libopus0 lets discord.py encode it for voice
+# ffmpeg decodes the audio; the build tools let @discordjs/opus compile if no prebuilt binary fits
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg libopus0 \
+    && apt-get install -y --no-install-recommends ffmpeg make g++ python3 build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY package.json ./
+RUN npm install --omit=dev
 
-COPY bot.py prayer.ogg ./
+COPY bot.js prayer.ogg ./
 
-ENV PYTHONUNBUFFERED=1
-CMD ["python", "bot.py"]
+ENV NODE_ENV=production
+CMD ["node", "bot.js"]
