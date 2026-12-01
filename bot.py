@@ -54,6 +54,7 @@ def load_state():
 
 
 def save_state():
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(json.dumps(state, indent=2))
 
 
@@ -133,7 +134,7 @@ def first_missed(rec, cur_idx):
 # ---------------------------------------------------------------- bot
 class PrayerBot(commands.Bot):
     def __init__(self):
-        super().__init__(command_prefix="!", intents=discord.Intents.default())
+        super().__init__(command_prefix=commands.when_mentioned, intents=discord.Intents.default())
 
     async def setup_hook(self):
         load_state()
