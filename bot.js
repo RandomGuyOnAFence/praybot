@@ -106,7 +106,17 @@ async function playInVoice(client, guildId, channelId) {
   voiceBusy.add(guildId);
   let connection;
   try {
-    const channel = await client.channels.fetch(channelId);
+    let channel;
+    try {
+      channel = await client.channels.fetch(channelId);
+    } catch (e) {
+      if (e.code === 10003 || e.code === 50001) { // deleted channel, or no access to it
+        console.error(`voice: saved channel ${channelId} is gone or not visible; clearing it. Re-run /enable pray in the voice channel.`);
+        if (state.voice[guildId] === channelId) { delete state.voice[guildId]; saveState(); }
+        return;
+      }
+      throw e;
+    }
     if (!channel || !channel.members) return;
     if (![...channel.members.values()].some((m) => !m.user.bot)) return; // nobody in the call
 
@@ -209,8 +219,8 @@ async function handle(client, i) {
     return i.reply({ content: 'Prayer audio disabled.', ...EPH });
   }
   if (name === 'testpray') {
-    const cid = state.voice[i.guildId];
-    if (!cid) return i.reply({ content: 'Run `/enable pray` first.', ...EPH });
+    const cid = i.member?.voice?.channel?.id || state.voice[i.guildId];
+    if (!cid) return i.reply({ content: 'Join a voice channel and run `/enable pray` first.', ...EPH });
     playInVoice(client, i.guildId, cid);
     return i.reply({ content: 'Playing…', ...EPH });
   }
